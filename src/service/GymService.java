@@ -9,6 +9,7 @@ import model.Trainer;
 import model.Person;
 
 public class GymService {
+	
 
     private List<Member> members;
     private List<Trainer> trainers;

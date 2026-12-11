@@ -2,6 +2,7 @@
 package service;
 
 import java.io.*;
+import model.Payment;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,6 +13,74 @@ public class FileHandler {
 
     private static final String MEMBER_FILE = "data/members.txt";
     private static final String TRAINER_FILE = "data/trainers.txt";
+    private static final String PAYMENT_FILE = "data/payments.txt";
+
+
+ // Save Payment Records
+ public static void savePayments(ArrayList<Payment> payments) {
+
+     try {
+         new File("data").mkdirs();
+
+         PrintWriter writer = new PrintWriter(
+                 new FileWriter(PAYMENT_FILE));
+
+         for (Payment p : payments) {
+             writer.println(
+                 p.getMemberId() + "|" +
+                 p.getAmount() + "|" +
+                 p.getPaymentDate() + "|" +
+                 p.getStatus()
+             );
+         }
+
+         writer.close();
+
+     } catch (IOException e) {
+         e.printStackTrace();
+     }
+ }
+
+
+ // Load Payment Records
+ public static ArrayList<Payment> loadPayments() {
+
+     ArrayList<Payment> payments = new ArrayList<>();
+
+     File file = new File(PAYMENT_FILE);
+
+     if (!file.exists()) {
+         return payments;
+     }
+
+     try (BufferedReader reader = new BufferedReader(
+             new FileReader(file))) {
+
+         String line;
+
+         while ((line = reader.readLine()) != null) {
+
+             String[] p = line.split("\\|", -1);
+
+             if (p.length == 4) {
+
+                 Payment payment = new Payment(
+                     p[0],
+                     Double.parseDouble(p[1]),
+                     p[2],
+                     p[3]
+                 );
+
+                 payments.add(payment);
+             }
+         }
+
+     } catch (Exception e) {
+         e.printStackTrace();
+     }
+
+     return payments;
+ }
 
     // Save Members
     public static void saveMembers(List<Member> members) {
@@ -156,6 +225,10 @@ public class FileHandler {
             e.printStackTrace();
         }
 
+        
+        
         return trainers;
+        
+        
     }
 }

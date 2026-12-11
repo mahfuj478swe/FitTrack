@@ -2,6 +2,9 @@
 package ui;
 
 import javax.swing.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import model.Payment;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDate;
@@ -14,6 +17,11 @@ import service.FileHandler;
 public class GymManagementGUI extends JFrame {
 
     private GymService service;
+    
+    private ArrayList<Payment> payments = new ArrayList<>();
+
+    private DefaultTableModel paymentModel;
+    private JTable paymentTable;
 
     private JTable memberTable;
     private JTable trainerTable;
@@ -32,6 +40,7 @@ public class GymManagementGUI extends JFrame {
         // Load saved data
         service.getMembers().addAll(FileHandler.loadMembers());
         service.getTrainers().addAll(FileHandler.loadTrainers());
+        payments.addAll(FileHandler.loadPayments());
 
         setTitle("FitTrack - Gym Management System");
         setSize(950, 600);
@@ -59,7 +68,8 @@ public class GymManagementGUI extends JFrame {
         tabs.addTab("Dashboard", createDashboard());
         tabs.addTab("Members", createMemberPanel());
         tabs.addTab("Trainers", createTrainerPanel());
-
+        tabs.addTab("Payments", createPaymentPanel());
+        
         add(tabs, BorderLayout.CENTER);
 
         refreshTables();
@@ -98,8 +108,9 @@ public class GymManagementGUI extends JFrame {
         JPanel panel = new JPanel(new BorderLayout());
 
         String[] columns = {
-            "ID", "Name", "Age", "Phone",
-            "Membership", "Join Date", "Fee"
+        		"ID", "Name", "Age", "Phone",
+        	    "Membership", "Join Date", "Fee",
+        	    "Expiry Date", "Status"
         };
 
         memberModel = new DefaultTableModel(columns, 0) {
@@ -117,19 +128,20 @@ public class GymManagementGUI extends JFrame {
         JPanel buttons = new JPanel();
 
         JButton addButton = new JButton("Add Member");
+        JButton searchButton = new JButton("Search Member");
         JButton updateButton = new JButton("Update Member");
         JButton deleteButton = new JButton("Delete Member");
         JButton refreshButton = new JButton("Refresh");
-
+        
         addButton.addActionListener(e -> addMember());
-
+        searchButton.addActionListener(e -> searchMember());
         updateButton.addActionListener(e -> updateMember());
-
         deleteButton.addActionListener(e -> deleteMember());
-
         refreshButton.addActionListener(e -> refreshTables());
-
+        
+        
         buttons.add(addButton);
+        buttons.add(searchButton);
         buttons.add(updateButton);
         buttons.add(deleteButton);
         buttons.add(refreshButton);
@@ -181,6 +193,35 @@ public class GymManagementGUI extends JFrame {
 
         return panel;
     }
+    
+
+private JPanel createPaymentPanel() {
+
+    JPanel panel = new JPanel(new BorderLayout(8, 8));
+
+    paymentModel = new DefaultTableModel(
+        new String[]{"Member ID", "Amount", "Payment Date", "Status"}, 0
+    );
+
+    paymentTable = new JTable(paymentModel);
+
+    JPanel buttons = new JPanel();
+
+    JButton addPaymentButton = new JButton("Add Payment");
+    JButton refreshButton = new JButton("Refresh");
+
+    addPaymentButton.addActionListener(e -> addPayment());
+    refreshButton.addActionListener(e -> refreshTables());
+
+    buttons.add(addPaymentButton);
+    buttons.add(refreshButton);
+
+    panel.add(new JScrollPane(paymentTable), BorderLayout.CENTER);
+    panel.add(buttons, BorderLayout.SOUTH);
+
+    return panel;
+}
+
 
     // Add Member
     private void addMember() {
@@ -304,6 +345,57 @@ public class GymManagementGUI extends JFrame {
         }
     }
 
+ // Search Member
+ private void searchMember() {
+
+     String keyword = JOptionPane.showInputDialog(
+             this,
+             "Enter Member ID or Name:"
+     );
+
+     if (keyword == null || keyword.trim().isEmpty()) {
+         return;
+     }
+
+     keyword = keyword.trim().toLowerCase();
+
+     boolean found = false;
+
+     for (int i = 0; i < memberModel.getRowCount(); i++) {
+
+         String id = memberModel.getValueAt(i, 0)
+                 .toString().toLowerCase();
+
+         String name = memberModel.getValueAt(i, 1)
+                 .toString().toLowerCase();
+
+         if (id.contains(keyword) || name.contains(keyword)) {
+
+             memberTable.setRowSelectionInterval(i, i);
+
+             memberTable.scrollRectToVisible(
+                     memberTable.getCellRect(i, 0, true)
+             );
+
+             found = true;
+             break;
+         }
+     }
+
+     if (found) {
+         JOptionPane.showMessageDialog(
+                 this,
+                 "Member Found Successfully!"
+         );
+     } else {
+         JOptionPane.showMessageDialog(
+                 this,
+                 "No Member Found!"
+         );
+     }
+ }
+
+
  // Update Member
  private void updateMember() {
 
@@ -397,6 +489,101 @@ public class GymManagementGUI extends JFrame {
          }
      }
  }
+ 
+
+private void addPayment() {
+
+    JTextField memberId = new JTextField();
+    JTextField amount = new JTextField();
+
+    JComboBox<String> status = new JComboBox<>(
+        new String[]{"Paid", "Unpaid"}
+    );
+
+    Object[] fields = {
+        "Member ID:", memberId,
+        "Amount:", amount,
+        "Payment Status:", status
+    };
+
+    int result = JOptionPane.showConfirmDialog(
+        this,
+        fields,
+        "Add Payment Record",
+        JOptionPane.OK_CANCEL_OPTION
+    );
+
+    if (result == JOptionPane.OK_OPTION) {
+
+        try {
+
+            String id = memberId.getText().trim();
+
+            if (id.isEmpty()) {
+                throw new IllegalArgumentException(
+                    "Please enter Member ID!"
+                );
+            }
+
+            Member member = service.searchMember(id);
+
+            if (member == null) {
+                throw new IllegalArgumentException(
+                    "Member ID not found!"
+                );
+            }
+
+            double paymentAmount =
+                Double.parseDouble(amount.getText().trim());
+
+            if (paymentAmount < 0) {
+                throw new IllegalArgumentException(
+                    "Amount cannot be negative!"
+                );
+            }
+
+            String paymentStatus =
+                status.getSelectedItem().toString();
+
+            if (paymentStatus.equals("Unpaid")) {
+                paymentAmount = 0;
+            }
+
+            Payment payment = new Payment(
+                id,
+                paymentAmount,
+                LocalDate.now().toString(),
+                paymentStatus
+            );
+
+            payments.add(payment);
+
+            FileHandler.savePayments(payments);
+
+            refreshTables();
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Payment Record Added Successfully!"
+            );
+
+        } catch (NumberFormatException ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Please enter a valid amount!"
+            );
+
+        } catch (IllegalArgumentException ex) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                ex.getMessage()
+            );
+        }
+    }
+}
+
 
     // Add Trainer
     private void addTrainer() {
@@ -534,7 +721,9 @@ public class GymManagementGUI extends JFrame {
                 m.getPhone(),
                 m.getMembershipType(),
                 m.getJoinDate(),
-                m.getFee()
+                m.getFee(),
+                m.getExpiryDate(),
+                m.getMembershipStatus()
             });
         }
 
@@ -551,8 +740,22 @@ public class GymManagementGUI extends JFrame {
                 t.getSalary()
             });
         }
+        paymentModel.setRowCount(0);
+
+        for (Payment p : payments) {
+
+            paymentModel.addRow(new Object[]{
+                p.getMemberId(),
+                p.getAmount(),
+                p.getPaymentDate(),
+                p.getStatus()
+            });
+        }
+
     }
 
+    
+    
     // Refresh Dashboard
     private void refreshDashboard() {
 

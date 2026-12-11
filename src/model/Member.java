@@ -1,6 +1,8 @@
 
 package model;
 
+import java.time.LocalDate;
+
 public class Member extends Person {
 
     private String membershipType;
@@ -43,6 +45,35 @@ public class Member extends Person {
         this.fee = fee;
     }
 
+    // Calculate Membership Expiry Date
+    public LocalDate getExpiryDate() {
+
+        LocalDate startDate = LocalDate.parse(getJoinDate());
+
+        int months = 1;
+
+        if (getMembershipType().equalsIgnoreCase("3 Months")) {
+            months = 3;
+        }
+        else if (getMembershipType().equalsIgnoreCase("6 Months")) {
+            months = 6;
+        }
+
+        return startDate.plusMonths(months);
+    }
+
+    // Check Membership Status
+    public String getMembershipStatus() {
+
+        LocalDate today = LocalDate.now();
+
+        if (today.isAfter(getExpiryDate())) {
+            return "Expired";
+        }
+
+        return "Active";
+    }
+
     // Method Overriding
     @Override
     public void displayInfo() {
@@ -54,5 +85,7 @@ public class Member extends Person {
         System.out.println("Membership: " + membershipType);
         System.out.println("Join Date: " + joinDate);
         System.out.println("Fee: " + fee);
+        System.out.println("Expiry Date: " + getExpiryDate());
+        System.out.println("Status: " + getMembershipStatus());
     }
 }
