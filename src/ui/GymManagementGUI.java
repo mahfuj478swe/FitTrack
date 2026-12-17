@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import model.Payment;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.time.LocalDate;
+
 
 import model.Member;
 import model.Trainer;
@@ -19,6 +19,28 @@ public class GymManagementGUI extends JFrame {
     private GymService service;
     
     private ArrayList<Payment> payments = new ArrayList<>();
+    
+
+    // UI Components
+    private CardLayout cardLayout;
+    private JPanel contentPanel;
+    private JPanel sidebar;
+
+    private JButton activeButton;
+
+    // UI Colors
+    private final Color PRIMARY =
+            new Color(37, 99, 235);
+
+    private final Color SIDEBAR_BG =
+            new Color(20, 35, 60);
+
+    private final Color MAIN_BG =
+            new Color(245, 247, 251);
+
+    private final Color TEXT_COLOR =
+            new Color(40, 50, 65);
+
 
     private DefaultTableModel paymentModel;
     private JTable paymentTable;
@@ -33,80 +55,312 @@ public class GymManagementGUI extends JFrame {
     private JLabel totalTrainers;
     private JLabel totalRevenue;
 
-    public GymManagementGUI() {
+    
 
-        service = new GymService();
 
-        // Load saved data
-        service.getMembers().addAll(FileHandler.loadMembers());
-        service.getTrainers().addAll(FileHandler.loadTrainers());
-        payments.addAll(FileHandler.loadPayments());
+public GymManagementGUI() {
 
-        setTitle("FitTrack - Gym Management System");
-        setSize(950, 600);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    service = new GymService();
 
-        setLayout(new BorderLayout());
+    // Load saved data
+    service.getMembers().addAll(FileHandler.loadMembers());
+    service.getTrainers().addAll(FileHandler.loadTrainers());
+    payments.addAll(FileHandler.loadPayments());
 
-        // Header
-        JLabel heading = new JLabel(
-                "FITTRACK - GYM MANAGEMENT SYSTEM",
-                JLabel.CENTER);
+    setTitle("FitTrack - Gym Management System");
+    setSize(1250, 750);
+    setMinimumSize(new Dimension(1000, 650));
+    setLocationRelativeTo(null);
+    setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        heading.setFont(new Font("Arial", Font.BOLD, 24));
-        heading.setOpaque(true);
-        heading.setBackground(new Color(30, 45, 65));
-        heading.setForeground(Color.WHITE);
-        heading.setPreferredSize(new Dimension(950, 65));
+    setLayout(new BorderLayout());
+    getContentPane().setBackground(MAIN_BG);
 
-        add(heading, BorderLayout.NORTH);
+    // Header
+    add(createHeader(), BorderLayout.NORTH);
 
-        // Tabs
-        JTabbedPane tabs = new JTabbedPane();
+    // Sidebar
+    sidebar = createSidebar();
+    add(sidebar, BorderLayout.WEST);
 
-        tabs.addTab("Dashboard", createDashboard());
-        tabs.addTab("Members", createMemberPanel());
-        tabs.addTab("Trainers", createTrainerPanel());
-        tabs.addTab("Payments", createPaymentPanel());
-        
-        add(tabs, BorderLayout.CENTER);
+    // Main Content
+    cardLayout = new CardLayout();
+    contentPanel = new JPanel(cardLayout);
+    contentPanel.setBackground(MAIN_BG);
 
-        refreshTables();
-        refreshDashboard();
+    contentPanel.add(createDashboard(), "Dashboard");
+    contentPanel.add(createMemberPanel(), "Members");
+    contentPanel.add(createTrainerPanel(), "Trainers");
+    contentPanel.add(createPaymentPanel(), "Payments");
 
-        setVisible(true);
+    add(contentPanel, BorderLayout.CENTER);
+
+    cardLayout.show(contentPanel, "Dashboard");
+
+    refreshTables();
+    refreshDashboard();
+
+    setVisible(true);
+}
+
+
+// Header Design
+private JPanel createHeader() {
+
+    JPanel header = new JPanel(new BorderLayout());
+    header.setBackground(Color.WHITE);
+    header.setBorder(BorderFactory.createEmptyBorder(12, 25, 12, 25));
+
+    JLabel logo = new JLabel("FITTRACK");
+    logo.setFont(new Font("Arial", Font.BOLD, 25));
+    logo.setForeground(PRIMARY);
+
+    JLabel subtitle = new JLabel("  GYM MANAGEMENT SYSTEM");
+    subtitle.setFont(new Font("Arial", Font.PLAIN, 12));
+    subtitle.setForeground(Color.GRAY);
+
+    JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+    left.setBackground(Color.WHITE);
+    left.add(logo);
+    left.add(subtitle);
+
+    JLabel admin = new JLabel("Admin Panel");
+    admin.setFont(new Font("Arial", Font.BOLD, 14));
+    admin.setForeground(TEXT_COLOR);
+
+    header.add(left, BorderLayout.WEST);
+    header.add(admin, BorderLayout.EAST);
+
+    return header;
+}
+
+
+// Sidebar Design
+private JPanel createSidebar() {
+
+    JPanel panel = new JPanel();
+    panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+    panel.setBackground(SIDEBAR_BG);
+    panel.setPreferredSize(new Dimension(220, 0));
+    panel.setBorder(BorderFactory.createEmptyBorder(25, 12, 20, 12));
+
+    JLabel menuTitle = new JLabel("  MAIN MENU");
+    menuTitle.setForeground(new Color(160, 175, 200));
+    menuTitle.setFont(new Font("Arial", Font.BOLD, 12));
+
+    panel.add(menuTitle);
+    panel.add(Box.createVerticalStrut(25));
+
+    addNavButton(panel, "Dashboard", "Dashboard");
+    addNavButton(panel, "Members", "Members");
+    addNavButton(panel, "Trainers", "Trainers");
+    addNavButton(panel, "Payments", "Payments");
+
+    panel.add(Box.createVerticalGlue());
+
+    JLabel footer = new JLabel("  FitTrack v2.0");
+    footer.setForeground(Color.LIGHT_GRAY);
+    panel.add(footer);
+
+    return panel;
+}
+
+
+// Sidebar Navigation Buttons
+private void addNavButton(JPanel panel, String text, String page) {
+
+    JButton button = new JButton(text);
+
+    button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+    button.setPreferredSize(new Dimension(190, 48));
+    button.setFont(new Font("Arial", Font.BOLD, 14));
+    button.setForeground(Color.WHITE);
+    button.setBackground(SIDEBAR_BG);
+    button.setHorizontalAlignment(SwingConstants.LEFT);
+    button.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 10));
+    button.setFocusPainted(false);
+    button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    button.setOpaque(true);
+
+    button.addActionListener(e -> {
+
+        cardLayout.show(contentPanel, page);
+
+        if (activeButton != null) {
+            activeButton.setBackground(SIDEBAR_BG);
+        }
+
+        button.setBackground(PRIMARY);
+        activeButton = button;
+    });
+
+    if (page.equals("Dashboard")) {
+        button.setBackground(PRIMARY);
+        activeButton = button;
     }
+
+    panel.add(button);
+    panel.add(Box.createVerticalStrut(8));
+}
+
+
 
     // Dashboard Panel
-    private JPanel createDashboard() {
 
-        JPanel panel = new JPanel(new GridLayout(1, 3, 20, 20));
-        panel.setBorder(BorderFactory.createEmptyBorder(
-                40, 30, 40, 30));
+private JPanel createDashboard() {
 
-        totalMembers = new JLabel("Total Members: 0");
-        totalTrainers = new JLabel("Total Trainers: 0");
-        totalRevenue = new JLabel("Total Revenue: 0");
+    JPanel panel = new JPanel(new BorderLayout(20, 25));
+    panel.setBackground(MAIN_BG);
+    panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        Font font = new Font("Arial", Font.BOLD, 18);
+    // Welcome Section
+    JPanel welcomePanel = new JPanel();
+    welcomePanel.setLayout(new BoxLayout(welcomePanel, BoxLayout.Y_AXIS));
+    welcomePanel.setBackground(MAIN_BG);
 
-        totalMembers.setFont(font);
-        totalTrainers.setFont(font);
-        totalRevenue.setFont(font);
+    JLabel heading = new JLabel("Dashboard Overview");
+    heading.setFont(new Font("Arial", Font.BOLD, 28));
+    heading.setForeground(TEXT_COLOR);
 
-        panel.add(totalMembers);
-        panel.add(totalTrainers);
-        panel.add(totalRevenue);
+    JLabel subtitle = new JLabel("Welcome back! Here's your gym summary.");
+    subtitle.setFont(new Font("Arial", Font.PLAIN, 14));
+    subtitle.setForeground(Color.GRAY);
 
-        return panel;
-    }
+    welcomePanel.add(heading);
+    welcomePanel.add(Box.createVerticalStrut(8));
+    welcomePanel.add(subtitle);
+
+    panel.add(welcomePanel, BorderLayout.NORTH);
+
+    // Statistics Cards
+    JPanel cardsPanel = new JPanel(new GridLayout(1, 3, 20, 20));
+    cardsPanel.setBackground(MAIN_BG);
+
+    totalMembers = new JLabel("0");
+    totalTrainers = new JLabel("0");
+    totalRevenue = new JLabel("0 BDT");
+
+    cardsPanel.add(createStatCard("TOTAL MEMBERS", totalMembers));
+    cardsPanel.add(createStatCard("TOTAL TRAINERS", totalTrainers));
+    cardsPanel.add(createStatCard("TOTAL REVENUE", totalRevenue));
+
+    panel.add(cardsPanel, BorderLayout.CENTER);
+
+    return panel;
+}
+
+
+// Dashboard Statistics Card
+private JPanel createStatCard(String title, JLabel value) {
+
+    JPanel card = new JPanel();
+    card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+    card.setBackground(Color.WHITE);
+    card.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(225, 230, 238)),
+        BorderFactory.createEmptyBorder(25, 20, 25, 20)
+    ));
+
+    JLabel titleLabel = new JLabel(title);
+    titleLabel.setFont(new Font("Arial", Font.BOLD, 13));
+    titleLabel.setForeground(Color.GRAY);
+    titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    value.setFont(new Font("Arial", Font.BOLD, 28));
+    value.setForeground(PRIMARY);
+    value.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    card.add(titleLabel);
+    card.add(Box.createVerticalStrut(20));
+    card.add(value);
+
+    return card;
+}
+
+private void styleTable(JTable table) {
+
+    table.setFont(new Font("Arial", Font.PLAIN, 13));
+    table.setRowHeight(35);
+
+    table.setBackground(Color.WHITE);
+    table.setForeground(TEXT_COLOR);
+
+    table.setSelectionBackground(new Color(219, 234, 254));
+    table.setSelectionForeground(TEXT_COLOR);
+
+    table.setGridColor(new Color(235, 238, 243));
+    table.setShowVerticalLines(false);
+    table.setShowHorizontalLines(true);
+
+    table.setIntercellSpacing(new Dimension(0, 1));
+    table.setFillsViewportHeight(true);
+
+    table.getTableHeader().setFont(
+        new Font("Arial", Font.BOLD, 13)
+    );
+
+    table.getTableHeader().setBackground(
+        new Color(239, 243, 249)
+    );
+
+    table.getTableHeader().setForeground(TEXT_COLOR);
+    table.getTableHeader().setPreferredSize(
+        new Dimension(0, 42)
+    );
+
+    table.getTableHeader().setReorderingAllowed(false);
+}
+
+private void styleButton(JButton button, Color bg, Color fg) {
+
+    button.setFont(new Font("Arial", Font.BOLD, 13));
+    button.setBackground(bg);
+    button.setForeground(fg);
+
+    button.setFocusPainted(false);
+    button.setBorderPainted(false);
+    button.setOpaque(true);
+
+    button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    button.setPreferredSize(new Dimension(120, 38));
+
+    button.setBorder(
+        BorderFactory.createEmptyBorder(8, 15, 8, 15)
+    );
+}
+
+private JPanel createPageHeader(String title, String subtitle) {
+
+    JPanel panel = new JPanel();
+    panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+    panel.setBackground(MAIN_BG);
+    panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    JLabel titleLabel = new JLabel(title);
+    titleLabel.setFont(new Font("Arial", Font.BOLD, 26));
+    titleLabel.setForeground(TEXT_COLOR);
+
+    JLabel subtitleLabel = new JLabel(subtitle);
+    subtitleLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+    subtitleLabel.setForeground(Color.GRAY);
+
+    titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+    subtitleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+    panel.add(titleLabel);
+    panel.add(Box.createVerticalStrut(7));
+    panel.add(subtitleLabel);
+
+    return panel;
+}
+
 
     // Member Panel
     private JPanel createMemberPanel() {
 
-        JPanel panel = new JPanel(new BorderLayout());
-
+    	JPanel panel = new JPanel(new BorderLayout(15, 20));
+    	panel.setBackground(MAIN_BG);
+    	panel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
         String[] columns = {
         		"ID", "Name", "Age", "Phone",
         	    "Membership", "Join Date", "Fee",
@@ -121,9 +375,22 @@ public class GymManagementGUI extends JFrame {
         };
 
         memberTable = new JTable(memberModel);
+        styleTable(memberTable);
 
         panel.add(new JScrollPane(memberTable),
                 BorderLayout.CENTER);
+
+
+JPanel topPanel = new JPanel(new BorderLayout(0, 15));
+topPanel.setBackground(MAIN_BG);
+
+topPanel.add(
+    createPageHeader(
+        "Members Management",
+        "Manage your gym members and membership details."
+    ),
+    BorderLayout.NORTH
+);
 
         JPanel buttons = new JPanel();
 
@@ -132,6 +399,12 @@ public class GymManagementGUI extends JFrame {
         JButton updateButton = new JButton("Update Member");
         JButton deleteButton = new JButton("Delete Member");
         JButton refreshButton = new JButton("Refresh");
+        
+        styleButton(addButton, PRIMARY, Color.WHITE);
+        styleButton(searchButton, new Color(14, 165, 233), Color.WHITE);
+        styleButton(updateButton, new Color(22, 163, 74), Color.WHITE);
+        styleButton(deleteButton, new Color(220, 38, 38), Color.WHITE);
+        styleButton(refreshButton, new Color(100, 116, 139), Color.WHITE);
         
         addButton.addActionListener(e -> addMember());
         searchButton.addActionListener(e -> searchMember());
@@ -146,78 +419,73 @@ public class GymManagementGUI extends JFrame {
         buttons.add(deleteButton);
         buttons.add(refreshButton);
 
-        panel.add(buttons, BorderLayout.SOUTH);
-
+        topPanel.add(buttons, BorderLayout.SOUTH);
+        panel.add(topPanel, BorderLayout.NORTH);
         return panel;
     }
 
     // Trainer Panel
-    private JPanel createTrainerPanel() {
-
-        JPanel panel = new JPanel(new BorderLayout());
-
-        String[] columns = {
-            "ID", "Name", "Age", "Phone",
-            "Specialization", "Salary"
-        };
-
-        trainerModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
-        trainerTable = new JTable(trainerModel);
-
-        panel.add(new JScrollPane(trainerTable),
-                BorderLayout.CENTER);
-
-        JPanel buttons = new JPanel();
-
-        JButton addButton = new JButton("Add Trainer");
-        JButton deleteButton = new JButton("Delete Trainer");
-        JButton refreshButton = new JButton("Refresh");
-
-        addButton.addActionListener(e -> addTrainer());
-
-        deleteButton.addActionListener(e -> deleteTrainer());
-
-        refreshButton.addActionListener(e -> refreshTables());
-
-        buttons.add(addButton);
-        buttons.add(deleteButton);
-        buttons.add(refreshButton);
-
-        panel.add(buttons, BorderLayout.SOUTH);
-
-        return panel;
-    }
     
 
-private JPanel createPaymentPanel() {
 
-    JPanel panel = new JPanel(new BorderLayout(8, 8));
+private JPanel createTrainerPanel() {
 
-    paymentModel = new DefaultTableModel(
-        new String[]{"Member ID", "Amount", "Payment Date", "Status"}, 0
+    JPanel panel = new JPanel(new BorderLayout(15, 20));
+    panel.setBackground(MAIN_BG);
+    panel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+
+    // Trainer Table
+    String[] columns = {
+        "ID", "Name", "Age", "Phone", "Specialization", "Salary"
+    };
+
+    trainerModel = new DefaultTableModel(columns, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+
+    trainerTable = new JTable(trainerModel);
+    styleTable(trainerTable);
+
+    panel.add(new JScrollPane(trainerTable), BorderLayout.CENTER);
+
+    // Page Header
+    JPanel topPanel = new JPanel(new BorderLayout(0, 15));
+    topPanel.setBackground(MAIN_BG);
+
+    topPanel.add(
+        createPageHeader(
+            "Trainers Management",
+            "Manage gym trainers and their information."
+        ),
+        BorderLayout.NORTH
     );
 
-    paymentTable = new JTable(paymentModel);
+    // Buttons
+    JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+    buttons.setBackground(MAIN_BG);
 
-    JPanel buttons = new JPanel();
-
-    JButton addPaymentButton = new JButton("Add Payment");
+    JButton addButton = new JButton("Add Trainer");
+    JButton deleteButton = new JButton("Delete Trainer");
     JButton refreshButton = new JButton("Refresh");
 
-    addPaymentButton.addActionListener(e -> addPayment());
+    styleButton(addButton, PRIMARY, Color.WHITE);
+    styleButton(deleteButton, new Color(220, 38, 38), Color.WHITE);
+    styleButton(refreshButton, new Color(100, 116, 139), Color.WHITE);
+
+    addButton.addActionListener(e -> addTrainer());
+    deleteButton.addActionListener(e -> deleteTrainer());
     refreshButton.addActionListener(e -> refreshTables());
 
-    buttons.add(addPaymentButton);
+    buttons.add(addButton);
+    buttons.add(deleteButton);
     buttons.add(refreshButton);
 
-    panel.add(new JScrollPane(paymentTable), BorderLayout.CENTER);
-    panel.add(buttons, BorderLayout.SOUTH);
+    topPanel.add(buttons, BorderLayout.SOUTH);
+
+    panel.add(topPanel, BorderLayout.NORTH);
 
     return panel;
 }
@@ -489,7 +757,77 @@ private JPanel createPaymentPanel() {
          }
      }
  }
- 
+
+//Payment Panel
+private JPanel createPaymentPanel() {
+
+  JPanel panel = new JPanel(new BorderLayout(15, 20));
+  panel.setBackground(MAIN_BG);
+  panel.setBorder(
+      BorderFactory.createEmptyBorder(25, 25, 25, 25)
+  );
+
+  // Payment Table
+  String[] columns = {
+      "Member ID", "Amount", "Payment Date", "Status"
+  };
+
+  paymentModel = new DefaultTableModel(columns, 0) {
+      @Override
+      public boolean isCellEditable(int row, int column) {
+          return false;
+      }
+  };
+
+  paymentTable = new JTable(paymentModel);
+  styleTable(paymentTable);
+
+  panel.add(
+      new JScrollPane(paymentTable),
+      BorderLayout.CENTER
+  );
+
+  // Top Panel
+  JPanel topPanel = new JPanel(new BorderLayout(0, 15));
+  topPanel.setBackground(MAIN_BG);
+
+  topPanel.add(
+      createPageHeader(
+          "Payments Management",
+          "Manage gym membership payments and payment records."
+      ),
+      BorderLayout.NORTH
+  );
+
+  // Buttons
+  JPanel buttons = new JPanel(
+      new FlowLayout(FlowLayout.LEFT, 10, 5)
+  );
+  buttons.setBackground(MAIN_BG);
+
+  JButton addButton = new JButton("Add Payment");
+  JButton refreshButton = new JButton("Refresh");
+
+  styleButton(addButton, PRIMARY, Color.WHITE);
+  styleButton(
+      refreshButton,
+      new Color(100, 116, 139),
+      Color.WHITE
+  );
+
+  addButton.addActionListener(e -> addPayment());
+  refreshButton.addActionListener(e -> refreshTables());
+
+  buttons.add(addButton);
+  buttons.add(refreshButton);
+
+  topPanel.add(buttons, BorderLayout.SOUTH);
+
+  panel.add(topPanel, BorderLayout.NORTH);
+
+  return panel;
+}
+
 
 private void addPayment() {
 
@@ -757,21 +1095,25 @@ private void addPayment() {
     
     
     // Refresh Dashboard
-    private void refreshDashboard() {
 
-        double revenue = 0;
+private void refreshDashboard() {
 
-        for (Member m : service.getMembers()) {
-            revenue += m.getFee();
-        }
+    double revenue = 0;
 
-        totalMembers.setText(
-                "Total Members: " + service.getMembers().size());
-
-        totalTrainers.setText(
-                "Total Trainers: " + service.getTrainers().size());
-
-        totalRevenue.setText(
-                "Total Revenue: " + revenue + " BDT");
+    for (Member m : service.getMembers()) {
+        revenue += m.getFee();
     }
+
+    totalMembers.setText(
+        String.valueOf(service.getMembers().size())
+    );
+
+    totalTrainers.setText(
+        String.valueOf(service.getTrainers().size())
+    );
+
+    totalRevenue.setText(
+        String.format("%.2f BDT", revenue)
+    );
+}
 }
